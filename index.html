@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Motor de Inferencia RAG | Terminal Técnica</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=JetBrains+Mono:wght@300;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --accent-color: #00f2ff;
+            --secondary-accent: #ff00ea;
+            --text-color: #e0e0e0;
+            --glass-bg: rgba(20, 20, 20, 0.8);
+            --border-glow: 0 0 15px rgba(0, 242, 255, 0.3);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'JetBrains+Mono', monospace;
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 50% 50%, #1a1a1a 0%, transparent 80%),
+                linear-gradient(rgba(0, 242, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.05) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* Sidebar para gestión de fuentes */
+        .sidebar {
+            width: 300px;
+            background: rgba(10, 10, 10, 0.9);
+            border-right: 1px solid rgba(0, 242, 255, 0.2);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            backdrop-filter: blur(15px);
+            z-index: 10;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 242, 255, 0.2);
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: var(--border-glow);
+            position: relative;
+        }
+
+        h1,
+        h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--accent-color);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+        }
+
+        h2 {
+            font-size: 16px;
+            color: var(--secondary-accent);
+            text-shadow: 0 0 10px rgba(255, 0, 234, 0.5);
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            border-bottom: 2px solid rgba(0, 242, 255, 0.3);
+            padding: 15px 10px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            border-bottom: 2px solid var(--accent-color);
+            background: rgba(0, 242, 255, 0.05);
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 12px 20px;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 12px;
+        }
+
+        button:hover {
+            background: var(--accent-color);
+            color: black;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.6);
+        }
+
+        /* Upload Estilos */
+        .upload-area {
+            border: 2px dashed rgba(255, 0, 234, 0.3);
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .upload-area:hover {
+            border-color: var(--secondary-accent);
+            background: rgba(255, 0, 234, 0.05);
+            color: white;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        #output {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border-left: 4px solid var(--accent-color);
+            min-height: 50px;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            font-size: 14px;
+            animation: fadeIn 0.5s ease-out;
+            display: none;
+        }
+
+        .status-msg {
+            font-size: 11px;
+            margin-top: 10px;
+            color: var(--secondary-accent);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .markdown-term {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .origin-tag {
+            color: var(--secondary-accent);
+            font-size: 11px;
+            font-weight: bold;
+            border: 1px solid;
+            padding: 2px 5px;
+            margin: 5px;
+            display: inline-block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>Gestión de Fuentes</h2>
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <p>DRAG & DROP O CLICK PARA AÑADIR FUENTE (.ODT / .TXT)</p>
+            <input type="file" id="fileInput" onchange="uploadFile()" accept=".odt,.txt">
+        </div>
+        <div id="uploadStatus" class="status-msg"></div>
+
+        <button onclick="clearEngine()" style="margin-top: 20px; border-color: #ff4d4d; color: #ff4d4d;">LIMPIAR MOTOR
+            RAG</button>
+
+        <div style="margin-top: auto; font-size: 10px; color: #444;">
+            SYSTEM v2.1 | RAG CORE
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="container">
+            <h1>Inference Engine RAG</h1>
+
+            <div class="input-group">
+                <input type="text" id="queryInput" placeholder="SISTEMA: INTRODUZCA CONSULTA TÉCNICA..."
+                    autocomplete="off">
+                <button onclick="sendQuery()" style="margin-top: 15px; width: 100%;">EJECUTAR BÚSQUEDA
+                    SEMÁNTICA</button>
+            </div>
+
+            <div id="output"></div>
+        </div>
+    </div>
+
+    <script>
+        async function clearEngine() {
+            const status = document.getElementById('uploadStatus');
+            if (!confirm("¿Seguro que quieres borrar todas las fuentes? El motor quedará vacío.")) return;
+
+            status.innerText = "LIMPIANDO BASE DE DATOS...";
+            try {
+                const response = await fetch('/clear', { method: 'POST' });
+                const data = await response.json();
+                status.innerText = "✓ " + data.message;
+                document.getElementById('output').style.display = 'none';
+            } catch (error) {
+                status.innerText = "✗ FALLO AL LIMPIAR EL MOTOR.";
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const status = document.getElementById('uploadStatus');
+
+            if (fileInput.files.length === 0) return;
+
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+
+            status.innerText = "PROCESANDO VECTORIZACIÓN...";
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    status.innerText = "✓ " + data.message;
+                } else {
+                    status.innerText = "✗ ERROR: " + data.detail;
+                }
+            } catch (error) {
+                status.innerText = "✗ FALLO EN LA CONEXIÓN.";
+            }
+        }
+
+        async function sendQuery() {
+            const query = document.getElementById('queryInput').value;
+            if (!query) return;
+
+            const output = document.getElementById('output');
+            output.innerText = "RECUPERANDO FRAGMENTOS...";
+            output.style.display = 'block';
+
+            try {
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const data = await response.json();
+
+                // Formatear respuesta desarrollada (soporta Fuente o Fuentes)
+                let formattedText = data.answer
+                    .replace(/\*\*(.*?)\*\*/g, '<span class="markdown-term">$1</span>')
+                    .replace(/\[Fuentes?: (.*?)\]/g, '<br><span class="origin-tag">FUENTES: $1</span>');
+
+                output.innerHTML = formattedText;
+            } catch (error) {
+                output.innerText = "ERROR EN EL MOTOR DE INFERENCIA.";
+            }
+        }
+
+        document.getElementById('queryInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendQuery();
+        });
+    </script>
+</body>
+
+</html>

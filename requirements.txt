@@ -1,0 +1,8 @@
+langchain
+chromadb
+sentence-transformers
+langchain-community
+langchain-huggingface
+fastapi
+uvicorn
+python-multipart
