@@ -229,6 +229,27 @@
     </div>
 
     <script>
+        // Detección de entorno GitHub Pages
+        window.addEventListener('load', () => {
+            if (window.location.hostname.includes('github.io')) {
+                const warning = document.createElement('div');
+                warning.style.cssText = `
+                    background: rgba(255, 0, 0, 0.2);
+                    color: #ff4d4d;
+                    padding: 10px;
+                    text-align: center;
+                    font-size: 12px;
+                    border-bottom: 1px solid #ff4d4d;
+                    position: sticky;
+                    top: 0;
+                    z-index: 1000;
+                    backdrop-filter: blur(10px);
+                `;
+                warning.innerHTML = "⚠️ MODO DEMOSTRACIÓN (GITHUB PAGES): Para funcionalidad completa, ejecute el servidor localmente.";
+                document.body.prepend(warning);
+            }
+        });
+
         async function clearEngine() {
             const status = document.getElementById('uploadStatus');
             if (!confirm("¿Seguro que quieres borrar todas las fuentes? El motor quedará vacío.")) return;
